@@ -216,6 +216,10 @@ Fecha de inicio del registro: 2026-11-22 (Sprint 01).
 - **Seguridad:** `MTR_USERNAME` y `MTR_PASSWORD` solo en `.env` local; la clave se
   lee como `SecretStr`; los errores informan solo el código HTTP. El símbolo se
   valida (va dentro de la URL).
+- **Captura manual:** `python -m app.scripts.import_mtr I.SOJA I.MAIZ [--show]`
+  (desde `backend`). Una consulta por símbolo y por ejecución; no corre en
+  segundo plano. `--show` imprime los registros originales guardados, para
+  verificar los supuestos con la primera respuesta real.
 - **Tests:** respuestas simuladas con valores inventados. Prueban el
   comportamiento del cliente, **no** que la API real responda así.
 
