@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     bcr_gix_api_key: SecretStr | None = None
     bcr_gix_secret: SecretStr | None = None
 
+    # API Índices MtR de A3 (opcionales: solo hacen falta para importar de A3).
+    mtr_base_url: str | None = None
+    mtr_username: str | None = None
+    mtr_password: SecretStr | None = None
+
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",

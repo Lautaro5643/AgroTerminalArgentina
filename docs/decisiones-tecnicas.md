@@ -190,6 +190,35 @@ Fecha de inicio del registro: 2026-11-22 (Sprint 01).
   condiciones de la entidad financiera.
 - **Pendiente:** definición de campaña y conectar series reales.
 
+## D-014. Cliente de la API Índices MtR (A3) con supuestos aislados
+
+- **Contexto:** A3 aprobó el acceso el 2026-12-09. La documentación oficial solo
+  describe el valor **actual** de cada índice (`GET /v2/symbol/{symbol}`) y un
+  WebSocket; **no figura ningún endpoint histórico**.
+- **Decisión:** `app/ingestion/mtr_indices.py` (`MtrClient`, `import_symbols`).
+  Hace login (`POST /v2/token/`, JSON), consulta el valor actual y guarda la
+  respuesta original sin modificar en `raw_record`, con la hora de captura en los
+  parámetros del lote. Si el valor no cambió desde la captura anterior, el
+  importador lo descarta como duplicado.
+- **Consecuencia:** esta fuente sirve para **juntar historia propia desde hoy**.
+  La profundidad histórica que necesita el comparador estacional hay que pedirla
+  a A3 (pregunta pendiente por mail).
+- **Cuota:** el cliente rechaza consultar el mismo símbolo dos veces en menos de
+  60 s (lo que pide el manual de buenas prácticas para soja, maíz y trigo). Es una
+  guardia dentro del proceso: los límites diarios (I.CCL, I.RFX20) los debe
+  respetar quien programe las corridas.
+- **Supuestos sin confirmar (se verifican con la primera respuesta real):**
+  header `Authorization: Bearer` en REST (la documentación solo lo indica para el
+  WebSocket), campos `access`/`refresh` en la respuesta del token, unidad y moneda
+  de cada índice, y condiciones de almacenamiento y redistribución. La renovación
+  con el token de refresco no se usa porque el ejemplo de la documentación no es
+  JSON válido; ante un 401 se vuelve a iniciar sesión una vez.
+- **Seguridad:** `MTR_USERNAME` y `MTR_PASSWORD` solo en `.env` local; la clave se
+  lee como `SecretStr`; los errores informan solo el código HTTP. El símbolo se
+  valida (va dentro de la URL).
+- **Tests:** respuestas simuladas con valores inventados. Prueban el
+  comportamiento del cliente, **no** que la API real responda así.
+
 ## Reglas de datos vigentes (aplican a todo el desarrollo futuro)
 
 1. Preservar los datos originales; la normalización no los reemplaza.

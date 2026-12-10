@@ -85,6 +85,12 @@ A3 Mercados es la entidad que integra a Matba Rofex.
   futuros por contrato ni de settlement. Son series de índices.
 - **Condiciones de uso [No confirmado]:** no hay licencia formal en el
   documento; remite a un manual de buenas prácticas.
+- **Actualización 2026-12-09:** A3 aprobó el acceso. Documentación releída:
+  `GET /v2/symbol/{symbol}` entrega el valor **actual**; **no hay endpoint
+  histórico documentado**. Buenas prácticas: `token/` 1 vez por día; I.SOJA,
+  I.MAIZ, I.TRIGO 1 request por minuto (más frecuente, WebSocket); I.CCL 3 por
+  día; I.RFX20 1 por día al cierre. El manual no dice nada sobre almacenamiento
+  ni redistribución. Cliente: `app/ingestion/mtr_indices.py` (ver D-014).
 
 ### 2.2 Futuros por contrato y settlements históricos
 - **[No confirmado].** La búsqueda no encontró una descarga pública de precios
