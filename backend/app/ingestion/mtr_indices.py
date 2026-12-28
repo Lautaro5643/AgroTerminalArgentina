@@ -66,6 +66,9 @@ TOKEN_FIELD = "access"  # SUPUESTO
 
 DEFAULT_MIN_INTERVAL_SECONDS = 60.0
 
+_REDIRECT_CODES = (301, 302, 307, 308)
+MAX_REDIRECT_HOPS = 2
+
 # Símbolos que menciona la documentación (no se valida contra esta lista: A3 puede
 # agregar índices; solo se valida el formato).
 _SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9._]{0,30}$")
@@ -193,6 +196,54 @@ class MtrClient:
         except ValueError as exc:
             raise MtrError(f"{where}: la respuesta no es JSON") from exc
 
+    def _redirect_path(self, response: httpx.Response, where: str) -> str:
+        """Destino de una redirección, solo si es del mismo sitio y bajo /v2/.
+
+        Se sigue únicamente dentro del mismo servidor para no enviar el token a
+        otro destino. Si el destino es otro, el error informa a dónde apunta
+        (sin la parte de consulta).
+        """
+        location = response.headers.get("location")
+        if not location:
+            raise MtrError(f"{where}: HTTP {response.status_code} sin Location")
+        target = response.url.join(location)
+        base = self._http.base_url
+        mismo_sitio = (target.scheme, target.host, target.port) == (
+            base.scheme,
+            base.host,
+            base.port,
+        )
+        if not mismo_sitio or not target.path.startswith("/v2/"):
+            raise MtrError(
+                f"{where}: HTTP {response.status_code} hacia {target.host}{target.path}"
+                " (destino no permitido)"
+            )
+        return target.raw_path.decode("ascii")
+
+    def _authed_get(self, path: str) -> Any:
+        """GET con token: renueva la sesión una vez ante 401 y sigue hasta
+        ``MAX_REDIRECT_HOPS`` redirecciones del mismo sitio."""
+        relogged = False
+        hops = 0
+        where = path
+        while True:
+            response = self._http.get(
+                path, headers={AUTH_HEADER: f"Bearer {self._token}"}
+            )
+            if response.status_code == 401:
+                if relogged:
+                    raise MtrAuthError(f"{where}: token rechazado tras renovarlo")
+                self.login()
+                relogged = True
+                continue
+            if response.status_code in _REDIRECT_CODES:
+                hops += 1
+                if hops > MAX_REDIRECT_HOPS:
+                    raise MtrError(f"{where}: demasiadas redirecciones")
+                path = self._redirect_path(response, where)
+                continue
+            return self._parse(response, where)
+
     def _check_quota(self, symbol: str) -> None:
         last = self._last_request.get(symbol)
         if last is not None and self._clock() - last < self._min_interval:
@@ -211,24 +262,13 @@ class MtrClient:
         self._check_quota(symbol)
         if self._token is None:
             self.login()
-        path = f"{SYMBOL_PATH}{symbol}"
-        for intento in (1, 2):
-            response = self._http.get(
-                path, headers={AUTH_HEADER: f"Bearer {self._token}"}
-            )
-            if response.status_code == 401 and intento == 1:
-                self.login()
-                continue
-            if response.status_code == 401:
-                raise MtrAuthError(f"{path}: token rechazado tras renovarlo")
-            body = self._parse(response, path)
-            break
+        body = self._authed_get(f"{SYMBOL_PATH}{symbol}")
         self._last_request[symbol] = self._clock()
         if isinstance(body, dict):
             return [body]
         if isinstance(body, list) and all(isinstance(x, dict) for x in body):
             return list(body)
-        raise MtrError(f"{path}: formato de respuesta inesperado")
+        raise MtrError(f"{SYMBOL_PATH}{symbol}: formato de respuesta inesperado")
 
 
 # ------------------------------------------------------------ integración

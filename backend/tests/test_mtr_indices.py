@@ -183,6 +183,75 @@ def test_error_http_informa_solo_el_codigo_no_el_cuerpo():
     assert "clave-de-prueba" not in texto and TOKEN not in texto
 
 
+# ---------- redirecciones ----------
+
+
+def _handler_redirige(destino, log):
+    def handler(request: httpx.Request) -> httpx.Response:
+        log.append(request)
+        if request.url.path == TOKEN_PATH:
+            return httpx.Response(200, json={"access": TOKEN})
+        if request.url.path == "/v2/symbol/I.SOJA":
+            return httpx.Response(301, headers={"location": destino})
+        return httpx.Response(200, json=_item("I.SOJA", 9))
+
+    return handler
+
+
+@pytest.mark.parametrize(
+    "destino",
+    ["/v2/symbol/I.SOJA/", "https://mtr.example.test/v2/symbol/I.SOJA/"],
+)
+def test_sigue_una_redireccion_del_mismo_sitio_y_conserva_el_token(destino):
+    log: list[httpx.Request] = []
+    with _cliente(_handler_redirige(destino, log)) as c:
+        assert c.symbol("I.SOJA")[0]["indexValue"] == 9
+    destinos = [r for r in log if r.url.path == "/v2/symbol/I.SOJA/"]
+    assert len(destinos) == 1
+    assert destinos[0].headers["Authorization"] == f"Bearer {TOKEN}"
+
+
+def test_no_sigue_redirecciones_a_otro_servidor_ni_envia_el_token():
+    log: list[httpx.Request] = []
+    handler = _handler_redirige("https://otro.example.test/v2/symbol/I.SOJA/?x=1", log)
+    with _cliente(handler) as c:
+        with pytest.raises(MtrError) as exc:
+            c.symbol("I.SOJA")
+    assert "otro.example.test/v2/symbol/I.SOJA/" in str(exc.value)
+    assert "x=1" not in str(exc.value)
+    assert all(r.url.host == "mtr.example.test" for r in log)
+
+
+def test_no_sigue_redirecciones_fuera_de_v2():
+    with _cliente(_handler_redirige("/otra/ruta/", [])) as c:
+        with pytest.raises(MtrError):
+            c.symbol("I.SOJA")
+
+
+def test_redireccion_sin_location_es_error():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == TOKEN_PATH:
+            return httpx.Response(200, json={"access": TOKEN})
+        return httpx.Response(301)
+
+    with _cliente(handler) as c:
+        with pytest.raises(MtrError) as exc:
+            c.symbol("I.SOJA")
+    assert "301" in str(exc.value)
+
+
+def test_un_bucle_de_redirecciones_se_corta():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == TOKEN_PATH:
+            return httpx.Response(200, json={"access": TOKEN})
+        return httpx.Response(301, headers={"location": "/v2/symbol/I.SOJA"})
+
+    with _cliente(handler) as c:
+        with pytest.raises(MtrError) as exc:
+            c.symbol("I.SOJA")
+    assert "demasiadas redirecciones" in str(exc.value)
+
+
 # ---------- cuota ----------
 
 

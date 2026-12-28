@@ -213,6 +213,13 @@ Fecha de inicio del registro: 2026-11-22 (Sprint 01).
   de cada índice, y condiciones de almacenamiento y redistribución. La renovación
   con el token de refresco no se usa porque el ejemplo de la documentación no es
   JSON válido; ante un 401 se vuelve a iniciar sesión una vez.
+- **Redirecciones (2026-12-27):** la primera captura real recibió HTTP 301 en
+  `/v2/symbol/I.SOJA` (el login sí funcionó). Se desconoce el destino. El cliente
+  sigue hasta 2 redirecciones **solo si son del mismo servidor y bajo `/v2/`**,
+  para no enviar el token a otro destino; si el destino es distinto, el error
+  informa host y ruta (sin consulta). Pendiente: confirmar con la respuesta real
+  cuál es la ruta definitiva (se sospecha la barra final, como en `token/`, pero
+  **no está verificado**).
 - **Seguridad:** `MTR_USERNAME` y `MTR_PASSWORD` solo en `.env` local; la clave se
   lee como `SecretStr`; los errores informan solo el código HTTP. El símbolo se
   valida (va dentro de la URL).
