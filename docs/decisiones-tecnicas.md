@@ -207,12 +207,34 @@ Fecha de inicio del registro: 2026-11-22 (Sprint 01).
   60 s (lo que pide el manual de buenas prácticas para soja, maíz y trigo). Es una
   guardia dentro del proceso: los límites diarios (I.CCL, I.RFX20) los debe
   respetar quien programe las corridas.
-- **Supuestos sin confirmar (se verifican con la primera respuesta real):**
-  header `Authorization: Bearer` en REST (la documentación solo lo indica para el
-  WebSocket), campos `access`/`refresh` en la respuesta del token, unidad y moneda
-  de cada índice, y condiciones de almacenamiento y redistribución. La renovación
-  con el token de refresco no se usa porque el ejemplo de la documentación no es
-  JSON válido; ante un 401 se vuelve a iniciar sesión una vez.
+- **Primera captura real (2026-12-27, I.SOJA):** el login con el campo `access` y
+  el header `Authorization: Bearer` funcionaron, así que esos dos supuestos
+  quedan **confirmados**. Respuesta recibida (un registro):
+  `{"name": "I.SOJA", "maturity": 198, "indexValue": 353.32, "unixTimestamp":
+  1798056060.0073, "mdEntryDateTime": "2026-12-23 20:01:00"}`. Lo que se sabe:
+  - `mdEntryDateTime` está en **UTC**: coincide con `unixTimestamp` (20:01 UTC =
+    17:01 en Buenos Aires). Se verificó con un solo registro.
+  - `maturity` es el promedio ponderado del tiempo a vencimiento, en días
+    (metodología de A3, punto 15; allí dice que ronda 145 a 200 días).
+  - Los valores llegan como números JSON (`353.32`). Al normalizar hay que
+    convertirlos a `Decimal` desde el texto (por ejemplo `Decimal(str(x))`), nunca
+    operar con el `float`.
+  - La respuesta de I.SOJA no trae `representativeness`, que sí figura en el
+    ejemplo de I.BTC de la documentación: los campos varían por índice.
+  - **Qué es el índice:** la metodología de A3 describe el "Índice Continuo de
+    Soja Matba Rofex" como el precio promedio ponderado por tiempo a vencimiento
+    de posiciones de futuros de soja en dólares (ene, may, jul, sep, nov). La
+    metodología no usa el código `I.SOJA`: que sea ese índice es una **inferencia**
+    (el valor y el `maturity` son consistentes, pero no está confirmado por A3).
+    **No es un precio spot ni el ajuste de un contrato**: no mezclar con ellos.
+  - El último dato disponible era del 2026-12-23 (la captura fue el 27/12). No se
+    investigó el motivo; no asumir que el índice se actualiza todos los días.
+- **Supuestos todavía sin confirmar:** unidad y moneda del índice (la metodología
+  no declara la unidad; solo dice que los futuros son en dólares y su ejemplo
+  muestra "$335,46"), horario de cálculo, y condiciones de almacenamiento y
+  redistribución. La renovación con el token de refresco no se usa porque el
+  ejemplo de la documentación no es JSON válido; ante un 401 se vuelve a iniciar
+  sesión una vez.
 - **Redirecciones (2026-12-27):** la primera captura real recibió HTTP 301 en
   `/v2/symbol/I.SOJA` (el login sí funcionó). Se desconoce el destino. El cliente
   sigue hasta 2 redirecciones **solo si son del mismo servidor y bajo `/v2/`**,

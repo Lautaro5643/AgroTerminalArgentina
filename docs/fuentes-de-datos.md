@@ -91,6 +91,9 @@ A3 Mercados es la entidad que integra a Matba Rofex.
   I.MAIZ, I.TRIGO 1 request por minuto (más frecuente, WebSocket); I.CCL 3 por
   día; I.RFX20 1 por día al cierre. El manual no dice nada sobre almacenamiento
   ni redistribución. Cliente: `app/ingestion/mtr_indices.py` (ver D-014).
+  **2026-12-27: primera captura real de I.SOJA exitosa** (detalle y límites de lo
+  verificado en D-014). Metodología consultada: "Índice Continuo de Soja Matba
+  Rofex" ([documento de A3](https://matbarofex.com.ar/documentos/investigacion/metodologia-indice-continuos-de-granos)).
 
 ### 2.2 Futuros por contrato y settlements históricos
 - **[No confirmado].** La búsqueda no encontró una descarga pública de precios
