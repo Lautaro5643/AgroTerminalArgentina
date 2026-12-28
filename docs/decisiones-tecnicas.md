@@ -235,6 +235,12 @@ Fecha de inicio del registro: 2026-11-22 (Sprint 01).
   redistribución. La renovación con el token de refresco no se usa porque el
   ejemplo de la documentación no es JSON válido; ante un 401 se vuelve a iniciar
   sesión una vez.
+- **Captura programada (2026-12-27):** `import_mtr` guarda **un lote por símbolo**
+  y sigue con los demás si uno falla; corta todo ante un error de autenticación
+  o de base de datos (seguir solo repetiría el error). `--log-file` agrega cada
+  línea informada, con hora UTC. Se programa **una ejecución por día** porque cada
+  ejecución inicia sesión y el manual de A3 pide 1 `token/` por día. Detalle y
+  comandos en `docs/captura-programada.md`.
 - **Redirecciones (2026-12-27):** la primera captura real recibió HTTP 301 en
   `/v2/symbol/I.SOJA` (el login sí funcionó). Se desconoce el destino. El cliente
   sigue hasta 2 redirecciones **solo si son del mismo servidor y bajo `/v2/`**,
