@@ -75,6 +75,10 @@ class MtrError(RuntimeError):
     """Error al consultar la API Índices MtR."""
 
 
+class MtrConfigError(MtrError):
+    """Faltan credenciales en la configuración (.env o variables de entorno)."""
+
+
 class MtrAuthError(MtrError):
     """No se pudo autenticar (credenciales inválidas o token rechazado)."""
 
@@ -122,8 +126,22 @@ class MtrClient:
         transport: httpx.BaseTransport | None = None,
     ) -> "MtrClient":
         settings = settings or get_settings()
-        if not (settings.mtr_username and settings.mtr_password):
-            raise MtrError("Faltan MTR_USERNAME o MTR_PASSWORD en .env")
+        faltan = [
+            nombre
+            for nombre, valor in (
+                ("MTR_USERNAME", settings.mtr_username),
+                ("MTR_PASSWORD", settings.mtr_password),
+            )
+            if not valor
+        ]
+        if faltan:
+            # Solo se nombran las variables, nunca sus valores.
+            raise MtrConfigError(
+                f"Falta o está vacía: {', '.join(faltan)}. Revisar en .env que la "
+                "línea no empiece con '#', que el nombre esté bien escrito, que el "
+                "archivo esté guardado y que no exista una variable de entorno "
+                "vacía con el mismo nombre."
+            )
         return cls(
             settings.mtr_username,
             settings.mtr_password.get_secret_value(),

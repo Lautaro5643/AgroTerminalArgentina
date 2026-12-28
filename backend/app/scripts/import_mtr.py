@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_session_factory
 from app.ingestion.mtr_indices import (
     MtrClient,
+    MtrConfigError,
     MtrError,
     import_symbols,
     validate_symbol,
@@ -93,6 +94,9 @@ def main(
                 print(f"  {row.payload}")
         print(AVISO)
         return 0 if result.status == "succeeded" else 1
+    except MtrConfigError as exc:
+        print(f"Error de configuración: {exc}", file=sys.stderr)
+        return 1
     except MtrError as exc:
         # Solo contiene el código HTTP o una descripción: nunca el cuerpo ni secretos.
         print(f"Error de la API MtR: {exc}", file=sys.stderr)

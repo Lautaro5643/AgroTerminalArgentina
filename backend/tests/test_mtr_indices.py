@@ -18,6 +18,7 @@ from app.ingestion.mtr_indices import (
     TOKEN_PATH,
     MtrAuthError,
     MtrClient,
+    MtrConfigError,
     MtrError,
     MtrRateLimitError,
     import_symbols,
@@ -222,6 +223,18 @@ def test_from_settings_exige_credenciales():
     s = Settings(postgres_db="d", postgres_user="u", postgres_password="p", _env_file=None)
     with pytest.raises(MtrError):
         MtrClient.from_settings(s)
+
+
+def test_el_error_de_configuracion_dice_cual_falta_sin_mostrar_valores():
+    s = Settings(
+        postgres_db="d", postgres_user="u", postgres_password="p",
+        mtr_username="usuario-secreto", mtr_password="", _env_file=None,
+    )
+    with pytest.raises(MtrConfigError) as exc:
+        MtrClient.from_settings(s)
+    texto = str(exc.value)
+    assert "MTR_PASSWORD" in texto and "MTR_USERNAME" not in texto
+    assert "usuario-secreto" not in texto
 
 
 def test_from_settings_usa_la_url_por_defecto_si_no_se_configura():
